@@ -51,6 +51,30 @@ describe('Health, readiness, Swagger, and error handling', () => {
     }
   });
 
+  it('GET / returns 200 with welcome JSON and actual package.json version', async () => {
+    app = await buildApp({
+      env: testEnv,
+      db: createMockDb(true),
+      redis: createMockRedis(true),
+    });
+
+    const res = await app.inject({ method: 'GET', url: '/' });
+    expect(res.statusCode).toBe(200);
+    const body = res.json();
+    expect(body.name).toBe('tomato-live');
+    expect(typeof body.description).toBe('string');
+    expect(body.version).toBe('0.1.0');
+    expect(body.message).toMatch(/API-first/i);
+    expect(body.status).toBeUndefined();
+    expect(body.links).toEqual({
+      docs: '/docs',
+      openapi: '/docs/json',
+      health: '/health',
+      ready: '/ready',
+      repository: 'https://github.com/kiran797979/tomato-live',
+    });
+  });
+
   it('GET /health returns 200 ok', async () => {
     app = await buildApp({
       env: testEnv,

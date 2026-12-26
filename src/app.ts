@@ -1,3 +1,4 @@
+import fs from 'node:fs';
 import Fastify, { type FastifyInstance } from 'fastify';
 import swagger from '@fastify/swagger';
 import swaggerUi from '@fastify/swagger-ui';
@@ -24,6 +25,10 @@ export interface AppDependencies {
   redis: RedisClientWrapper;
   openRouterClient?: OpenRouterClient;
 }
+
+const packageMetadata = JSON.parse(
+  fs.readFileSync(new URL('../package.json', import.meta.url), 'utf8'),
+) as { name: string; version: string; description: string };
 
 export async function buildApp(deps: AppDependencies): Promise<FastifyInstance> {
   const { env, db, redis, openRouterClient } = deps;
@@ -52,7 +57,7 @@ export async function buildApp(deps: AppDependencies): Promise<FastifyInstance> 
         title: 'Tomato Live API',
         description:
           'Food delivery dispatch, capacity management, and real-time order tracking backend.',
-        version: '0.1.0',
+        version: packageMetadata.version,
       },
       components: {
         securitySchemes: {
@@ -73,6 +78,53 @@ export async function buildApp(deps: AppDependencies): Promise<FastifyInstance> 
       deepLinking: false,
     },
   });
+
+  app.get(
+    '/',
+    {
+      schema: {
+        tags: ['System'],
+        summary: 'API welcome and service metadata',
+        response: {
+          200: {
+            type: 'object',
+            properties: {
+              name: { type: 'string' },
+              description: { type: 'string' },
+              version: { type: 'string' },
+              message: { type: 'string' },
+              links: {
+                type: 'object',
+                properties: {
+                  docs: { type: 'string' },
+                  openapi: { type: 'string' },
+                  health: { type: 'string' },
+                  ready: { type: 'string' },
+                  repository: { type: 'string' },
+                },
+              },
+            },
+          },
+        },
+      },
+    },
+    async () => {
+      return {
+        name: packageMetadata.name,
+        description: packageMetadata.description,
+        version: packageMetadata.version,
+        message:
+          'API-first backend service for food delivery dispatch, rider capacity management, signed payment webhooks, SSE order tracking, and grounded AI support. No web frontend is served from this endpoint.',
+        links: {
+          docs: '/docs',
+          openapi: '/docs/json',
+          health: '/health',
+          ready: '/ready',
+          repository: 'https://github.com/kiran797979/tomato-live',
+        },
+      };
+    },
+  );
 
   app.get(
     '/health',
