@@ -25,8 +25,18 @@ export const envSchema = z.object({
   PG_IDLE_TIMEOUT_MS: z.coerce.number().int().min(1000).default(30000),
   PG_CONNECTION_TIMEOUT_MS: z.coerce.number().int().min(500).default(5000),
 
-  // Redis
-  REDIS_URL: z.string().url().startsWith('redis'),
+  // Redis (supports redis:// locally and rediss:// TLS in cloud)
+  REDIS_URL: z
+    .string()
+    .url()
+    .refine(
+      (val) => val.startsWith('redis://') || val.startsWith('rediss://'),
+      'REDIS_URL must start with redis:// or rediss://',
+    ),
+
+  // Deployment flags
+  RUN_MIGRATIONS_ON_STARTUP: booleanFromString,
+  START_EMBEDDED_WORKER: booleanFromString,
 
   // Auth
   JWT_SECRET: z.string().min(16, 'JWT_SECRET must be at least 16 characters'),

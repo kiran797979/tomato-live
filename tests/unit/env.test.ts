@@ -35,6 +35,11 @@ describe('Environment configuration', () => {
     );
   });
 
+  it('accepts rediss:// cloud TLS Redis URLs', () => {
+    const env = parseEnv({ ...validBaseEnv, REDIS_URL: 'rediss://user:pass@host.upstash.io:6379' });
+    expect(env.REDIS_URL).toBe('rediss://user:pass@host.upstash.io:6379');
+  });
+
   it('throws a clear error when required variables are missing or invalid', () => {
     expect(() =>
       parseEnv({

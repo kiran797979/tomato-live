@@ -2,8 +2,9 @@ import { describe, it, expect, beforeAll, afterAll, beforeEach } from 'vitest';
 import type { FastifyInstance } from 'fastify';
 import { buildApp } from '../../src/app.js';
 import type { Database } from '../../src/infrastructure/db.js';
+import { runMigrations } from '../../src/infrastructure/migrate.js';
 import type { RedisClientWrapper } from '../../src/infrastructure/redis.js';
-import { cleanDatabase, setupRealInfra } from './helpers/test_env.js';
+import { cleanDatabase, MIGRATIONS_DIR, setupRealInfra } from './helpers/test_env.js';
 
 describe('Real PostgreSQL & Redis integration', () => {
   let db: Database;
@@ -49,5 +50,25 @@ describe('Real PostgreSQL & Redis integration', () => {
         `UPDATE riders SET reserved_capacity = 2 WHERE id = 'rider-1'`,
       ),
     ).rejects.toThrow(/chk_rider_capacity_bounds/);
+  });
+
+  it('runs concurrent migrations safely via PostgreSQL advisory transaction lock', async () => {
+    const runs = await Promise.all([
+      runMigrations(db, MIGRATIONS_DIR),
+      runMigrations(db, MIGRATIONS_DIR),
+      runMigrations(db, MIGRATIONS_DIR),
+      runMigrations(db, MIGRATIONS_DIR),
+      runMigrations(db, MIGRATIONS_DIR),
+    ]);
+
+    for (const applied of runs) {
+      expect(Array.isArray(applied)).toBe(true);
+    }
+
+    const migrationRows = await db.query<{ filename: string }>(
+      'SELECT filename FROM schema_migrations WHERE filename = $1',
+      ['001_initial_schema.sql'],
+    );
+    expect(migrationRows.rows).toHaveLength(1);
   });
 });

@@ -7,11 +7,13 @@
   "scripts": {
     "build": "tsc -p tsconfig.json",
     "start": "node dist/server.js",
+    "start:combined": "node dist/server-combined.js",
     "dev": "tsx watch src/server.ts",
     "worker:dispatch": "tsx src/workers/dispatch-worker.ts",
     "worker:dispatch:prod": "node dist/workers/dispatch-worker.js",
     "simulator": "tsx scripts/simulator.ts",
     "migrate": "tsx scripts/migrate.ts",
+    "migrate:prod": "node -e \"import('./dist/config/env.js').then(async ({getEnv})=>{const {createDatabase}=await import('./dist/infrastructure/db.js');const {runMigrations}=await import('./dist/infrastructure/migrate.js');const db=createDatabase(getEnv());try{console.log(await runMigrations(db,'./migrations'));}finally{await db.close();}})\"",
     "test": "vitest run",
     "test:watch": "vitest"
   },

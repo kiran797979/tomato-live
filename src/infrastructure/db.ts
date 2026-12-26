@@ -12,12 +12,29 @@ export interface Database {
   close(): Promise<void>;
 }
 
+function shouldUsePostgresSsl(databaseUrl: string): boolean {
+  try {
+    const parsed = new URL(databaseUrl);
+    const sslMode = parsed.searchParams.get('sslmode');
+    if (sslMode === 'disable') return false;
+    if (sslMode === 'require' || sslMode === 'verify-full' || sslMode === 'verify-ca') {
+      return true;
+    }
+    const host = parsed.hostname;
+    return host !== '127.0.0.1' && host !== 'localhost';
+  } catch {
+    return false;
+  }
+}
+
 export function createDatabase(env: Env): Database {
+  const useSsl = shouldUsePostgresSsl(env.DATABASE_URL);
   const pool = new Pool({
     connectionString: env.DATABASE_URL,
     max: env.PG_POOL_MAX,
     idleTimeoutMillis: env.PG_IDLE_TIMEOUT_MS,
     connectionTimeoutMillis: env.PG_CONNECTION_TIMEOUT_MS,
+    ...(useSsl ? { ssl: { rejectUnauthorized: true } } : {}),
   });
 
   return {

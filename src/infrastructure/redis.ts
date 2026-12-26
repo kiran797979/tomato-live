@@ -8,10 +8,12 @@ export interface RedisClientWrapper {
 }
 
 export function createRedisClient(env: Env): RedisClientWrapper {
+  const useTls = env.REDIS_URL.startsWith('rediss://');
   const client = new Redis(env.REDIS_URL, {
     maxRetriesPerRequest: 3,
     enableReadyCheck: true,
     lazyConnect: true,
+    ...(useTls ? { tls: {} } : {}),
   });
 
   return {
